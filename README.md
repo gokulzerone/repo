@@ -15,7 +15,18 @@ Detect  →  Explain  →  Recommend  →  Act  →  Verify
 
 ---
 
-## Quick start
+## Just want to run it?
+
+Download the folder, unzip it, and double-click:
+
+- **Mac or Linux** — `Start Restaurant Command Center.command`
+- **Windows** — `Start Restaurant Command Center.bat`
+
+It builds the demo data on first run, picks a free port and opens your browser. If Node.js is
+missing or too old, the launcher says so and opens the download page. `HOW-TO-RUN.txt` covers the
+rest, including the one-time "unidentified developer" prompt on macOS.
+
+## Quick start (terminal)
 
 Requires **Node.js 22.5 or newer** (it uses the built-in `node:sqlite`). There are no dependencies to
 install — no `npm install`, no build step.

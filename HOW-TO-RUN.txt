@@ -1,0 +1,63 @@
+Restaurant Operations Command Center
+====================================
+
+TO START IT
+-----------
+
+  Mac or Linux:  double-click  "Start Restaurant Command Center.command"
+  Windows:       double-click  "Start Restaurant Command Center.bat"
+
+A terminal window opens, the app starts, and your browser opens at
+http://localhost:3000 automatically.
+
+Leave that terminal window open while you use the app. Closing it (or
+pressing Ctrl+C in it) stops the app. Double-click the file again any time
+to start it back up - the first run builds the demo data, later runs are
+instant.
+
+
+IF NOTHING HAPPENS
+------------------
+
+The app needs Node.js (a free runtime from nodejs.org) version 22.5 or
+newer. If it is missing or too old, the launcher tells you and opens the
+download page for you. Install the LTS version, then double-click again.
+
+On a Mac, macOS may refuse to open a file downloaded from the internet
+("cannot be opened because it is from an unidentified developer"). Right-
+click the file, choose Open, then click Open in the dialog. You only need
+to do that once.
+
+On Windows, if you see "Windows protected your PC", click More info, then
+Run anyway. Or right-click the .bat file, choose Properties, tick Unblock,
+and click OK.
+
+
+WHAT TO LOOK AT FIRST
+---------------------
+
+1. The Today screen: the day's numbers, a health score, and everything the
+   system thinks needs your attention, biggest first.
+
+2. Click "Create purchase order" on one of the red stock alerts. The form
+   is already filled in. Submit it, then approve the order on the next
+   screen - and watch the alert change and then disappear. That loop is
+   the whole idea of the product.
+
+3. The "Ask" tab: type a question like "Why has food cost increased?" or
+   "What should I purchase tomorrow?"
+
+4. The Branch and Business date controls at the top right change what
+   every screen is showing.
+
+
+ABOUT THE DATA
+--------------
+
+Everything you see is generated demo data for a fictional three-branch
+restaurant group - ten weeks of orders, stock, staff, suppliers and
+customer feedback. Nothing leaves your computer and nothing is sent
+anywhere; the app runs entirely on your own machine.
+
+To start over with fresh data, delete the file data/ops.db and launch
+again.

@@ -15,6 +15,16 @@ try {
 }
 
 const server = createApp(db);
+
+server.on('error', (error) => {
+  if (error.code === 'EADDRINUSE') {
+    console.error(`\nPort ${port} is already in use - something else is running there.`);
+    console.error(`Start on a different port with: PORT=${port + 1} npm start\n`);
+    process.exit(1);
+  }
+  throw error;
+});
+
 server.listen(port, () => {
   console.log(`Restaurant Command Center running at http://localhost:${port}`);
   console.log(`Database: ${DEFAULT_DB_PATH}`);
