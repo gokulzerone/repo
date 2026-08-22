@@ -27,6 +27,15 @@ export function createSchema(db) {
   return db;
 }
 
+/** True once the schema is in place - an empty file is not a usable database. */
+export function isSeeded(db) {
+  try {
+    return Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'restaurants'").get());
+  } catch {
+    return false;
+  }
+}
+
 /** Process-wide connection used by the HTTP layer. */
 export function getDatabase() {
   if (!cached) {
@@ -35,7 +44,15 @@ export function getDatabase() {
         `No database at ${DEFAULT_DB_PATH}. Run "npm run seed" to build the demo restaurant.`,
       );
     }
-    cached = openDatabase(DEFAULT_DB_PATH);
+    const db = openDatabase(DEFAULT_DB_PATH);
+    if (!isSeeded(db)) {
+      db.close();
+      throw new Error(
+        `The database at ${DEFAULT_DB_PATH} is empty or incomplete - a data build was probably interrupted.\n`
+        + 'Run "npm run seed" to rebuild it.',
+      );
+    }
+    cached = db;
   }
   return cached;
 }

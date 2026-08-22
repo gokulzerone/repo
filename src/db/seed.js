@@ -2,10 +2,13 @@
 // group. Deterministic: the same seed always produces the same numbers, so
 // tests and screenshots stay stable.
 //
-// Usage: node src/db/seed.js [--force] [--today 2026-08-21] [--days 70] [--now 21:30]
+// Usage: node src/db/seed.js [--force|--ensure] [--today 2026-08-21] [--days 70] [--now 21:30]
+//
+// --ensure rebuilds only when the database is missing or incomplete, which is
+// what the double-click launchers use on every start.
 
-import { existsSync, rmSync } from 'node:fs';
-import { openDatabase, createSchema, DEFAULT_DB_PATH, transaction } from './index.js';
+import { existsSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
+import { openDatabase, createSchema, isSeeded, DEFAULT_DB_PATH, transaction } from './index.js';
 import { iso, addDays, weekday, dateRange, toDate } from '../lib/dates.js';
 import { round } from '../lib/format.js';
 import {
@@ -840,25 +843,92 @@ function parseArgs(argv) {
   return args;
 }
 
+/** A database file that exists but has no schema is worse than none at all. */
+function databaseIsUsable(path) {
+  if (!existsSync(path)) return false;
+  let db;
+  try {
+    db = openDatabase(path);
+    return isSeeded(db);
+  } catch {
+    return false;
+  } finally {
+    try { db?.close(); } catch { /* already gone */ }
+  }
+}
+
+function removeDatabaseFiles(path) {
+  for (const suffix of ['', '-wal', '-shm', '-journal']) rmSync(`${path}${suffix}`, { force: true });
+}
+
+/**
+ * A build killed outright leaves its temporary files behind. Clear the old
+ * ones - anything recent might belong to a build running right now.
+ */
+function sweepAbandonedBuilds(path, olderThanMs = 10 * 60 * 1000) {
+  const directory = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '.';
+  const prefix = `${path.slice(directory.length + 1)}.building.`;
+  let entries;
+  try {
+    entries = readdirSync(directory);
+  } catch {
+    return;
+  }
+  for (const entry of entries) {
+    if (!entry.startsWith(prefix)) continue;
+    const candidate = `${directory}/${entry}`;
+    try {
+      if (Date.now() - statSync(candidate).mtimeMs > olderThanMs) rmSync(candidate, { force: true });
+    } catch { /* someone else cleaned it up */ }
+  }
+}
+
+/**
+ * Builds into a temporary file and moves it into place only once it is
+ * complete, so an interrupted build - a closed window, two launches racing -
+ * can never leave a half-written database behind.
+ */
+export function buildDatabaseFile(path, options = {}) {
+  const buildPath = `${path}.building.${process.pid}`;
+  sweepAbandonedBuilds(path);
+  removeDatabaseFiles(buildPath);
+  try {
+    const db = openDatabase(buildPath);
+    const summary = seedDatabase(db, options);
+    // Fold the write-ahead log back in so the finished database is one file.
+    db.exec('PRAGMA wal_checkpoint(TRUNCATE); PRAGMA journal_mode = DELETE;');
+    db.close();
+    removeDatabaseFiles(path);
+    renameSync(buildPath, path);
+    return summary;
+  } catch (error) {
+    removeDatabaseFiles(buildPath);
+    throw error;
+  }
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = parseArgs(process.argv.slice(2));
   const path = args.db ?? DEFAULT_DB_PATH;
-  if (existsSync(path)) {
-    if (!args.force) {
-      console.error(`${path} already exists. Re-run with --force to rebuild it.`);
-      process.exit(1);
-    }
-    for (const suffix of ['', '-wal', '-shm', '-journal']) rmSync(`${path}${suffix}`, { force: true });
+
+  if (args.ensure && databaseIsUsable(path)) {
+    process.exit(0);
   }
+  if (!args.ensure && !args.force && existsSync(path)) {
+    console.error(`${path} already exists. Re-run with --force to rebuild it.`);
+    process.exit(1);
+  }
+  if (args.ensure && existsSync(path)) {
+    console.log('The existing data file is incomplete - rebuilding it.');
+  }
+
   const started = Date.now();
-  const db = openDatabase(path);
-  const summary = seedDatabase(db, {
+  const summary = buildDatabaseFile(path, {
     today: typeof args.today === 'string' ? args.today : undefined,
     days: args.days ? Number(args.days) : undefined,
     nowHour: typeof args.now === 'string' ? Number(args.now.split(':')[0]) : undefined,
     seed: args.seed ? Number(args.seed) : undefined,
   });
-  db.close();
   console.log(`Seeded ${path} in ${((Date.now() - started) / 1000).toFixed(1)}s`);
   for (const [key, value] of Object.entries(summary)) console.log(`  ${key.padEnd(16)} ${value}`);
 }

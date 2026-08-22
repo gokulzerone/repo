@@ -51,6 +51,15 @@ WHAT TO LOOK AT FIRST
    every screen is showing.
 
 
+IF YOU SEE A "SERVER ERROR" ABOUT A MISSING TABLE
+-------------------------------------------------
+
+That means the data file was left half-built - usually because a launch was
+interrupted while it was being created. Just launch again: the app checks
+the data on every start and rebuilds it if it is incomplete. If it somehow
+persists, delete data/ops.db and launch once more.
+
+
 ABOUT THE DATA
 --------------
 

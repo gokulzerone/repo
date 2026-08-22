@@ -32,16 +32,15 @@ if errorlevel 1 (
   exit /b 1
 )
 
-if not exist "data\ops.db" (
-  echo   First run: building ten weeks of restaurant data ^(about two seconds^)...
-  node --no-warnings src\db\seed.js --force
-  if errorlevel 1 (
-    echo.
-    echo   Could not build the data. The message above says why.
-    pause
-    exit /b 1
-  )
+REM --ensure rebuilds only when the data is missing or was left half-built, so an
+REM interrupted first run repairs itself on the next launch.
+if not exist "data\ops.db" echo   First run: building ten weeks of restaurant data ^(about two seconds^)...
+node --no-warnings src\db\seed.js --ensure
+if errorlevel 1 (
   echo.
+  echo   Could not build the restaurant data. The message above says why.
+  pause
+  exit /b 1
 )
 
 for /f %%p in ('node -e "const net=require('net');const free=(p)=>new Promise(r=>{const s=net.createServer();s.once('error',()=>r(false));s.once('listening',()=>s.close(()=>r(true)));s.listen(p,'127.0.0.1')});(async()=>{for(let p=3000;p<3010;p+=1)if(await free(p))return console.log(p);console.log(3000)})()"') do set PORT=%%p

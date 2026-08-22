@@ -41,14 +41,15 @@ if ! node -e 'const [a,b]=process.versions.node.split(".").map(Number); process.
 fi
 
 # --- demo data -------------------------------------------------------------
+# --ensure rebuilds only when the data is missing or was left half-built, so an
+# interrupted first run repairs itself on the next launch.
 if [ ! -f data/ops.db ]; then
   echo "  First run: building ten weeks of restaurant data (about two seconds)..."
-  if ! node --no-warnings src/db/seed.js --force; then
-    echo ""
-    echo "  Could not build the data. The message above says why."
-    pause_and_exit 1
-  fi
+fi
+if ! node --no-warnings src/db/seed.js --ensure; then
   echo ""
+  echo "  Could not build the restaurant data. The message above says why."
+  pause_and_exit 1
 fi
 
 # --- pick a free port ------------------------------------------------------
